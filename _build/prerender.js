@@ -10,6 +10,16 @@ if (SITE !== OLD) {
   for (const f of sources) { const p = path.join(root, f); fs.writeFileSync(p, fs.readFileSync(p, 'utf8').split(OLD).join(SITE)); }
   fs.writeFileSync(cfg, SITE + '\n'); console.log('domain', OLD, '->', SITE);
 }
+// name each script and stylesheet after its content, so browsers never keep an old copy
+{
+  const crypto = require('crypto'), shellPath = path.join(root, '404.html'); let s = fs.readFileSync(shellPath, 'utf8');
+  for (const f of fs.readdirSync(path.join(root, 'assets')).filter(f => /^index-.*\.(js|css)$/.test(f))) {
+    const ext = path.extname(f), body = fs.readFileSync(path.join(root, 'assets', f));
+    const name = 'index-' + crypto.createHash('md5').update(body).digest('hex').slice(0, 10) + ext;
+    if (name !== f) { fs.renameSync(path.join(root, 'assets', f), path.join(root, 'assets', name)); s = s.split('/assets/' + f).join('/assets/' + name); console.log('renamed', f, '->', name); }
+  }
+  fs.writeFileSync(shellPath, s);
+}
 const shell = fs.readFileSync(path.join(root, '404.html'));
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.xml': 'application/xml' };
 const server = http.createServer((req, res) => {
